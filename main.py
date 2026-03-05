@@ -13,6 +13,8 @@ import plotly.graph_objects as go
 import plotly.express as px
 from datetime import datetime, timedelta
 import time
+import base64
+import os
 
 # ═══════════════════════════════════════════════════════════════════
 #  PAGE CONFIG
@@ -26,202 +28,260 @@ st.set_page_config(
 )
 
 # ═══════════════════════════════════════════════════════════════════
-#  GLOBAL CSS  —  muted lavender + cream palette
+#  BACKGROUND IMAGE HELPER
+# ═══════════════════════════════════════════════════════════════════
+
+def _bg_css() -> str:
+    """Return a CSS background-image rule using the local asset, or a
+    dark gradient fallback if the file isn't present yet."""
+    img_path = os.path.join(os.path.dirname(__file__), "assets", "background.jpg")
+    if os.path.isfile(img_path):
+        with open(img_path, "rb") as f:
+            data = base64.b64encode(f.read()).decode()
+        return f"background-image: url('data:image/jpeg;base64,{data}') !important; background-size: cover !important; background-position: center !important; background-attachment: fixed !important;"
+    # fallback — deep dusk gradient
+    return "background: linear-gradient(160deg, #0f0c1a 0%, #1a1030 50%, #0d1a2e 100%) !important;"
+
+
+# ═══════════════════════════════════════════════════════════════════
+#  GLOBAL CSS  —  dark mode + background image
 # ═══════════════════════════════════════════════════════════════════
 
 st.markdown(
-    """
+    f"""
 <style>
 @import url('https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;1,9..40,300&family=DM+Serif+Display&display=swap');
 
 /* ── Base ── */
-.stApp {
-    background: linear-gradient(155deg, #f6f2ff 0%, #fdf9f4 45%, #f2ecff 100%) !important;
+.stApp {{
+    {_bg_css()}
     font-family: 'DM Sans', sans-serif;
-}
-[data-testid="stAppViewContainer"] > .main { background: transparent; }
+}}
+/* dark overlay so everything stays readable */
+[data-testid="stAppViewContainer"] > .main {{
+    background: rgba(5, 3, 15, 0.55) !important;
+    backdrop-filter: blur(0px);
+}}
+[data-testid="stAppViewContainer"] {{
+    background: transparent !important;
+}}
 
 /* ── Hide default chrome ── */
-#MainMenu, footer, header { visibility: hidden; }
-[data-testid="stDecoration"] { display: none; }
-[data-testid="collapsedControl"] { display: none; }
+#MainMenu, footer, header {{ visibility: hidden; }}
+[data-testid="stDecoration"] {{ display: none; }}
+[data-testid="collapsedControl"] {{ display: none; }}
+
+/* ── Global text defaults (dark mode) ── */
+*, p, span, label, div {{
+    color: inherit;
+}}
+.stMarkdown, .stMarkdown p {{ color: #e8e0ff; }}
 
 /* ── Tabs ── */
-.stTabs [data-baseweb="tab-list"] {
-    background: rgba(255,255,255,0.65);
+.stTabs [data-baseweb="tab-list"] {{
+    background: rgba(10, 6, 28, 0.55);
     border-radius: 50px;
     padding: 4px 6px;
-    border: 1px solid rgba(107,91,149,0.13);
+    border: 1px solid rgba(160,141,212,0.2);
     gap: 2px;
-    backdrop-filter: blur(10px);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
     width: fit-content;
     margin: 0 auto 2rem auto;
-}
-.stTabs [data-baseweb="tab"] {
+}}
+.stTabs [data-baseweb="tab"] {{
     border-radius: 50px !important;
     font-family: 'DM Sans', sans-serif !important;
     font-weight: 500 !important;
-    color: #b0a0d0 !important;
+    color: rgba(200,185,255,0.65) !important;
     padding: 0.4rem 1.6rem !important;
     border: none !important;
     background: transparent !important;
-}
-.stTabs [aria-selected="true"] {
+}}
+.stTabs [aria-selected="true"] {{
     background: linear-gradient(135deg, #a08dd4, #7c6aaa) !important;
     color: white !important;
-    box-shadow: 0 4px 14px rgba(107,91,149,0.28) !important;
-}
+    box-shadow: 0 4px 18px rgba(107,91,149,0.45) !important;
+}}
 .stTabs [data-baseweb="tab-highlight"],
-.stTabs [data-baseweb="tab-border"] { display: none !important; }
+.stTabs [data-baseweb="tab-border"] {{ display: none !important; }}
 
-/* ── Buttons ── */
-.stButton > button {
+/* ── Buttons — secondary (inactive modes) ── */
+.stButton > button {{
     border-radius: 50px !important;
     font-family: 'DM Sans', sans-serif !important;
     font-weight: 500 !important;
     font-size: 0.93rem !important;
     letter-spacing: 0.3px !important;
     transition: all 0.18s ease !important;
-    border: 1px solid rgba(107,91,149,0.18) !important;
-}
-.stButton > button:hover {
+    background: rgba(20, 12, 45, 0.55) !important;
+    color: rgba(210, 195, 255, 0.85) !important;
+    border: 1px solid rgba(160,141,212,0.22) !important;
+    backdrop-filter: blur(10px);
+}}
+.stButton > button:hover {{
     transform: translateY(-1px) !important;
-    box-shadow: 0 6px 22px rgba(107,91,149,0.22) !important;
-}
+    background: rgba(35, 20, 70, 0.7) !important;
+    box-shadow: 0 6px 24px rgba(107,91,149,0.35) !important;
+}}
 /* Primary (active mode / start) */
-.stButton > button[kind="primary"] {
+.stButton > button[kind="primary"] {{
     background: linear-gradient(135deg, #a08dd4, #7c6aaa) !important;
     color: white !important;
     border: none !important;
     padding: 0.55rem 1.8rem !important;
-    box-shadow: 0 4px 14px rgba(107,91,149,0.25) !important;
-}
+    box-shadow: 0 4px 18px rgba(107,91,149,0.5) !important;
+}}
 
 /* ── Inputs ── */
 .stNumberInput > div > div > input,
-.stTextInput > div > div > input {
+.stTextInput > div > div > input {{
     border-radius: 12px !important;
-    border: 1px solid rgba(107,91,149,0.18) !important;
-    background: rgba(255,255,255,0.8) !important;
+    border: 1px solid rgba(160,141,212,0.25) !important;
+    background: rgba(12, 7, 30, 0.6) !important;
     font-family: 'DM Sans', sans-serif !important;
-    color: #4a3f6b !important;
-}
+    color: #e2d8ff !important;
+}}
+.stNumberInput > div > div > input::placeholder,
+.stTextInput > div > div > input::placeholder {{
+    color: rgba(180,165,230,0.45) !important;
+}}
 .stNumberInput > div > div > input:focus,
-.stTextInput > div > div > input:focus {
+.stTextInput > div > div > input:focus {{
     border-color: #a08dd4 !important;
-    box-shadow: 0 0 0 2px rgba(160,141,212,0.2) !important;
+    box-shadow: 0 0 0 2px rgba(160,141,212,0.25) !important;
     outline: none !important;
-}
+}}
+/* Input labels */
+.stTextInput label, .stNumberInput label {{
+    color: rgba(200,185,255,0.7) !important;
+    font-size: 0.82rem !important;
+    letter-spacing: 0.3px !important;
+}}
 
 /* ── Expander ── */
-.streamlit-expanderHeader {
+.streamlit-expanderHeader {{
     border-radius: 12px !important;
-    background: rgba(255,255,255,0.55) !important;
-    color: #6b5b95 !important;
+    background: rgba(12, 7, 30, 0.55) !important;
+    color: rgba(200,185,255,0.8) !important;
     font-family: 'DM Sans', sans-serif !important;
     font-weight: 500 !important;
-    border: 1px solid rgba(107,91,149,0.12) !important;
-}
-.streamlit-expanderContent {
-    background: rgba(255,255,255,0.4) !important;
-    border: 1px solid rgba(107,91,149,0.08) !important;
+    border: 1px solid rgba(160,141,212,0.15) !important;
+    backdrop-filter: blur(10px);
+}}
+.streamlit-expanderContent {{
+    background: rgba(12, 7, 30, 0.45) !important;
+    border: 1px solid rgba(160,141,212,0.1) !important;
     border-top: none !important;
     border-radius: 0 0 12px 12px !important;
-}
+}}
+
+/* ── Info box ── */
+[data-testid="stInfo"] {{
+    background: rgba(20, 12, 45, 0.65) !important;
+    border-left-color: #a08dd4 !important;
+    color: #d0c4f0 !important;
+    border-radius: 10px;
+}}
+[data-testid="stInfo"] * {{ color: #d0c4f0 !important; }}
 
 /* ── Divider ── */
-hr { border: none; border-top: 1px solid rgba(107,91,149,0.1); margin: 1.5rem 0; }
+hr {{ border: none; border-top: 1px solid rgba(160,141,212,0.15); margin: 1.5rem 0; }}
 
 /* ── Dataframe ── */
-[data-testid="stDataFrame"] { border-radius: 14px; overflow: hidden; }
+[data-testid="stDataFrame"] {{ border-radius: 14px; overflow: hidden; }}
 
 /* ── Download button ── */
-.stDownloadButton > button {
+.stDownloadButton > button {{
     border-radius: 50px !important;
     font-family: 'DM Sans', sans-serif !important;
     font-size: 0.85rem !important;
-    background: rgba(255,255,255,0.7) !important;
-    color: #7c6aaa !important;
-    border: 1px solid rgba(107,91,149,0.2) !important;
-}
+    background: rgba(20, 12, 45, 0.6) !important;
+    color: #c8b4f0 !important;
+    border: 1px solid rgba(160,141,212,0.2) !important;
+}}
 
 /* ── Custom HTML components ── */
-.page-title {
+.page-title {{
     font-family: 'DM Serif Display', serif;
-    font-size: 2rem;
-    color: #5d4e8a;
+    font-size: 2.1rem;
+    color: #ffffff;
     text-align: center;
     margin: 0 0 0.1rem 0;
     letter-spacing: -0.5px;
-}
-.page-subtitle {
+    text-shadow: 0 2px 20px rgba(160,141,212,0.6);
+}}
+.page-subtitle {{
     text-align: center;
-    color: #c4b6e0;
-    font-size: 0.88rem;
-    letter-spacing: 3px;
+    color: rgba(210,195,255,0.55);
+    font-size: 0.82rem;
+    letter-spacing: 3.5px;
     text-transform: uppercase;
     margin-bottom: 2rem;
     font-weight: 300;
-}
-.timer-wrap { text-align: center; padding: 0.8rem 0 0.4rem 0; }
-.timer-mode-label {
-    font-size: 0.8rem;
-    letter-spacing: 3.5px;
+}}
+.timer-wrap {{ text-align: center; padding: 0.8rem 0 0.4rem 0; }}
+.timer-mode-label {{
+    font-size: 0.78rem;
+    letter-spacing: 4px;
     text-transform: uppercase;
-    color: #c4b6e0;
+    color: rgba(200,185,255,0.5);
     font-weight: 400;
     margin-bottom: 0.1rem;
-}
-.timer-digits {
+}}
+.timer-digits {{
     font-family: 'DM Serif Display', serif;
     font-size: 6.8rem;
-    color: #5d4e8a;
+    color: #ffffff;
     line-height: 1;
     letter-spacing: -4px;
     padding: 0.2rem 0;
     transition: color 0.3s ease;
-}
-.timer-digits.running { color: #8272b8; }
-.timer-digits.done    { color: #c8b4f0; }
+    text-shadow: 0 0 40px rgba(160,141,212,0.4);
+}}
+.timer-digits.running {{ color: #d4c6ff; text-shadow: 0 0 50px rgba(160,141,212,0.7); }}
+.timer-digits.done    {{ color: #a08dd4; }}
 
-.stat-card {
-    background: rgba(255,255,255,0.62);
-    backdrop-filter: blur(12px);
-    border: 1px solid rgba(107,91,149,0.11);
+.stat-card {{
+    background: rgba(10, 6, 28, 0.55);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border: 1px solid rgba(160,141,212,0.18);
     border-radius: 18px;
     padding: 1.15rem 0.8rem;
     text-align: center;
-}
-.stat-num {
+}}
+.stat-num {{
     font-family: 'DM Serif Display', serif;
     font-size: 2rem;
-    color: #6b5b95;
+    color: #ffffff;
     line-height: 1;
-}
-.stat-lbl {
-    font-size: 0.7rem;
-    color: #c4b6e0;
+}}
+.stat-lbl {{
+    font-size: 0.68rem;
+    color: rgba(200,185,255,0.5);
     text-transform: uppercase;
     letter-spacing: 1.2px;
     margin-top: 0.3rem;
-}
-.section-head {
+}}
+.section-head {{
     font-family: 'DM Serif Display', serif;
-    color: #6b5b95;
+    color: #e2d8ff;
     font-size: 1.15rem;
     margin: 1.2rem 0 0.5rem 0;
-}
-.done-banner {
-    background: linear-gradient(135deg, #ede3ff, #f5f0ff);
-    border: 1px solid rgba(160,141,212,0.3);
+}}
+.done-banner {{
+    background: rgba(100, 72, 180, 0.25);
+    border: 1px solid rgba(160,141,212,0.4);
+    backdrop-filter: blur(12px);
     border-radius: 16px;
     padding: 1.2rem;
     text-align: center;
-    color: #7c6aaa;
+    color: #e2d8ff;
     font-size: 1rem;
     font-weight: 500;
     margin-top: 1rem;
-}
+}}
 </style>
 """,
     unsafe_allow_html=True,
@@ -507,9 +567,9 @@ with tab_timer:
 
     # ── Session label ─────────────────────────────────────────────
     label_val = st.text_input(
-        "What are you working on? (optional)",
+        "Session topic",
         value=st.session_state.session_label,
-        placeholder="e.g. Calculus ch.3, DSA revision, History notes…",
+        placeholder="What are you studying?",
         key="label_input",
         disabled=st.session_state.running,
     )
